@@ -1,0 +1,18 @@
+module.exports = {
+  version: 2,
+  builds: [
+    {
+      src: 'dist/main.js',
+      use: '@vercel/node',
+      config: {
+        includeFiles: ['dist/**']
+      }
+    }
+  ],
+  routes: [
+    {
+      src: '/(.*)',
+      dest: 'dist/main.js'
+    }
+  ]
+};

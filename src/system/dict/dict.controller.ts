@@ -1,0 +1,134 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  Query,
+  Put,
+  HttpException,
+  HttpStatus,
+  Req,
+} from "@nestjs/common";
+import { DictService } from "./dict.service";
+import { DictFormDto } from "./dto/create-dict.dto";
+import { UpdateDictDto } from "./dto/update-dict.dto";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { IsCreateBy, IsUpdateBy } from "../../common/decorators/public.decorator";
+import { CreateDictItemDto } from "./dto/create-dict-item.dto";
+import { UpdateDictItemDto } from "./dto/update-dict-item.dto";
+
+@ApiTags("06.字典接口")
+@Controller("youlai-system/api/v1/dict")
+export class DictController {
+  constructor(private readonly dictService: DictService) {}
+
+  //---------------------------------------------------
+  // 字典相关接口
+  //---------------------------------------------------
+  @ApiOperation({ summary: "字典分页列表" })
+  @Get("page")
+  async getDictPage(
+    @Query("pageNum") pageNum: number = 1,
+    @Query("pageSize") pageSize: number = 10,
+    @Query("keywords") keywords?: string
+  ) {
+    return await this.dictService.getDictPage(pageNum, pageSize, keywords);
+  }
+
+  @ApiOperation({ summary: "创建字典" })
+  @IsCreateBy()
+  @Post()
+  async createDict(@Body() dictFormDto: DictFormDto) {
+    return await this.dictService.createDict(dictFormDto);
+  }
+
+  @ApiOperation({ summary: "字典表单数据" })
+  @Get(":id/form")
+  async getDictForm(@Param("id") id: number) {
+    return await this.dictService.getDictForm(id);
+  }
+
+  @ApiOperation({ summary: "修改字典" })
+  @IsUpdateBy()
+  @Put(":id")
+  async updateDict(@Param("id") id: number, @Body() updateDictDto: UpdateDictDto) {
+    return await this.dictService.updateDict(id, updateDictDto);
+  }
+
+  @ApiOperation({ summary: "删除字典" })
+  @IsUpdateBy()
+  @Delete(":ids")
+  async deleteDict(@Param("ids") ids: string) {
+    const idArray = ids.split(",").map((id) => parseInt(id));
+    for (const id of idArray) {
+      const success = await this.dictService.deleteDict(id); // 修复：移除多余的参数
+      if (!success) {
+        throw new HttpException(
+          `Failed to delete department with ID: ${id}`,
+          HttpStatus.BAD_REQUEST
+        );
+      }
+    }
+    return "操作成功";
+  }
+
+  //---------------------------------------------------
+  // 字典项相关接口
+  //---------------------------------------------------
+  @ApiOperation({ summary: "字典项分页列表" })
+  @Get(":dictCode/items/page")
+  async getDictItemPage(
+    @Query("pageNum") pageNum: number = 1,
+    @Query("pageSize") pageSize: number = 10,
+    @Param("dictCode") dictCode: string,
+    @Query("keywords") keywords?: string
+  ) {
+    return await this.dictService.getDictItemPage(pageNum, pageSize, dictCode, keywords);
+  }
+
+  @ApiOperation({ summary: "字典项列表" })
+  @Get(":dictCode/items")
+  async getDictItems(@Param("dictCode") dictCode: string) {
+    return await this.dictService.getDictItems(dictCode);
+  }
+
+  @ApiOperation({ summary: "新增字典项" })
+  @IsCreateBy()
+  @Post(":dictCode/items")
+  async createDictItem(
+    @Param("dictCode") dictCode: string,
+    @Body() createDictItemDto: CreateDictItemDto
+  ) {
+    createDictItemDto.dictCode = dictCode;
+    return await this.dictService.createDictItem(createDictItemDto);
+  }
+
+  @ApiOperation({ summary: "字典项表单数据" })
+  @Get(":dictCode/items/:itemId/form")
+  async getDictItemForm(@Param("itemId") itemId: number) {
+    return await this.dictService.getDictItemForm(itemId);
+  }
+
+  @ApiOperation({ summary: "更新字典项" })
+  @IsUpdateBy()
+  @Put(":dictCode/items/:itemId")
+  async updateDictItem(
+    @Param("itemId") itemId: number,
+    @Body() updateDictItemDto: UpdateDictItemDto
+  ) {
+    return await this.dictService.updateDictItem(itemId, updateDictItemDto);
+  }
+
+  @ApiOperation({ summary: "删除字典项" })
+  @IsUpdateBy()
+  @Delete(":dictCode/items/:itemIds")
+  async deleteDictItems(@Param("itemIds") itemIds: string) {
+    const idArray = itemIds.split(",").map((id) => parseInt(id));
+    for (const id of idArray) {
+      await this.dictService.deleteDictItems(id);
+    }
+    return true;
+  }
+}

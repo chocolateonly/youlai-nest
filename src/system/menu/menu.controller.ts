@@ -1,0 +1,76 @@
+import { Controller, Get, Post, Body, Patch, Param, Delete, Req, Query, Put, UseGuards } from "@nestjs/common";
+import { MenuService } from "./menu.service";
+import { CreateMenuDto } from "./dto/create-menu.dto";
+import { UpdateMenuDto } from "./dto/update-menu.dto";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Route } from "./interface/menu.type";
+import { CurrentUser } from "src/common/decorators/current-user.decorator";
+import { JwtAuthGuard } from "src/common/guards/jwt-auth.guard";
+
+@ApiTags("04.菜单接口")
+@Controller("youlai-system/api/v1/menus")
+export class MenuController {
+  constructor(private readonly menuService: MenuService) {}
+
+  @ApiOperation({ summary: "获取菜单树形表格列表" })
+  @UseGuards(JwtAuthGuard)
+  @Get()
+  async getMenus(@Query("keywords") keywords: string) {
+    return await this.menuService.getMenus(keywords);
+  }
+
+  @ApiOperation({ summary: "获取菜单路由列表" })
+  @UseGuards(JwtAuthGuard)
+  @Get("routes")
+  async getRoutes(@Req() request): Promise<Route[]> {
+    const userId = request["user"]?.userId || "";
+    const routes = await this.menuService.getRoutes(userId);
+    return routes;
+  }
+
+  @ApiOperation({ summary: "获取菜单下拉树形列表" })
+  @UseGuards(JwtAuthGuard)
+  @Get("options")
+  async GetOptions() {
+    return await this.menuService.findOptions();
+  }
+
+  @ApiOperation({ summary: "创建菜单" })
+  @UseGuards(JwtAuthGuard)
+  @Post()
+  async create(@CurrentUser("userId") currentUserId: string, @Body() createMenuDto: CreateMenuDto) {
+    return await this.menuService.create({
+      ...createMenuDto,
+    });
+  }
+
+  @ApiOperation({ summary: "获取菜单表单数据" })
+  @UseGuards(JwtAuthGuard)
+  @Get(":id/form")
+  async getMenuForm(@Param("id") id: string): Promise<any> {
+    return await this.menuService.getMenuForm(Number(id));
+  }
+
+  @ApiOperation({ summary: "修改菜单" })
+  @UseGuards(JwtAuthGuard)
+  @Put(":id")
+  updateMenu(@Param("id") id: string, @Body() updateMenuDto: UpdateMenuDto): any {
+    return this.menuService.update(Number(id), updateMenuDto);
+  }
+
+  @ApiOperation({ summary: "修改菜单显示状态" })
+  @UseGuards(JwtAuthGuard)
+  @Patch(":id")
+  async update(@Param("id") id: string, @Query("visible") visible: number) {
+    return await this.menuService.update(Number(id), {
+      visible: visible,
+    });
+  }
+
+  @ApiOperation({ summary: "删除菜单" })
+  @UseGuards(JwtAuthGuard)
+  @Delete(":id")
+  deleteMenu(@Param("id") id: string) {
+    return this.menuService.deleteMenu(Number(id));
+  }
+}
